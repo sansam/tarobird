@@ -96,7 +96,7 @@ const goalPursuitCompletions = new WeakMap<CoreServiceRuntime, Map<string, Promi
 const goalCommandLocks = new WeakMap<CoreServiceRuntime, Map<string, Promise<unknown>>>();
 
 const VALID_LARK_EFFORT_LEVELS: EffortLevel[] = ["low", "medium", "high", "xhigh", "max", "ultra"];
-const LARK_ENGINE_CHOICES: InstanceEngine[] = ["claude", "codex", "kimi", "deepseek", "antigravity", "pi", "omp"];
+const LARK_ENGINE_CHOICES: InstanceEngine[] = ["claude", "codex", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode"];
 
 type RequestCoreApproval = (input: {
   channel: CoreChannelLike;
@@ -614,6 +614,18 @@ async function handleCoreSessionCommand(
           };
         })
       : undefined,
+    scanRecentOpencodeSessions: input.bridge.listExternalSessions
+      ? async () => (await input.bridge.listExternalSessions!({ limit: 20 })).map((session) => {
+          const modifiedAt = new Date(session.updatedAt ?? 0);
+          return {
+            sessionId: session.sessionId,
+            dirName: session.sessionId,
+            workspacePath: session.cwd,
+            modifiedAt: Number.isNaN(modifiedAt.getTime()) ? new Date(0) : modifiedAt,
+            displayName: session.title || session.sessionId,
+          };
+        })
+      : undefined,
     sendResumeScanResult: async ({ kind, visibleSessions }) => {
       await sendCoreCardWithFallback({
         channel: input.channel,
@@ -635,7 +647,7 @@ async function handleCoreSessionCommand(
 }
 
 function renderCoreResumeFallback(
-  kind: "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp",
+  kind: "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "opencode",
   sessions: ScannedSession[],
   locale: Locale,
 ): string {
@@ -1539,6 +1551,7 @@ async function renderCoreStatusMessage(
     ...(cfg.engine === "deepseek" && currentSession ? [hostT(locale, "当前 DeepSeek Harness session：{0}", currentSession.codexSessionId)] : []),
     ...(cfg.engine === "pi" && currentSession ? [hostT(locale, "当前 Pi session：{0}", currentSession.codexSessionId)] : []),
     ...(cfg.engine === "omp" && currentSession ? [hostT(locale, "当前 omp session：{0}", currentSession.codexSessionId)] : []),
+    ...(cfg.engine === "opencode" && currentSession ? [hostT(locale, "当前 OpenCode session：{0}", currentSession.codexSessionId)] : []),
     ...workflowLines,
     hostT(locale, activeRun ? "当前运行：是" : "当前运行：否"),
     hostT(locale, "待处理审批：{0}", runtime.pendingApprovals.size),
@@ -1556,6 +1569,9 @@ function renderCoreEngineUsageNote(engine: InstanceConfig["engine"], locale: Loc
   }
   if (engine === "omp") {
     return hostT(locale, "omp 会记录提供商返回的用量和费用，费用可能为估算值；主机预算检查不等于原生单轮费用上限。");
+  }
+  if (engine === "opencode") {
+    return hostT(locale, "OpenCode 会记录提供商返回的用量和费用，费用可能为估算值；主机预算检查不等于原生单轮费用上限。");
   }
   if (engine === "kimi") {
     const budgetSuffix = budgetConfigured ? hostT(locale, "，已配置的预算上限也无法追踪它们") : "";
@@ -1830,6 +1846,9 @@ async function handleCoreEffortCommand(
   }
   if (cfg.engine === "antigravity" && !ANTIGRAVITY_EFFORT_LEVELS.includes(level as (typeof ANTIGRAVITY_EFFORT_LEVELS)[number])) {
     return hostT(locale, "Antigravity effort 仅支持 low、medium、high、xhigh、max 或 off。");
+  }
+  if (cfg.engine === "opencode" && !ANTIGRAVITY_EFFORT_LEVELS.includes(level as (typeof ANTIGRAVITY_EFFORT_LEVELS)[number])) {
+    return hostT(locale, "OpenCode effort 仅支持 low、medium、high、xhigh、max 或 off。");
   }
   if (!VALID_LARK_EFFORT_LEVELS.includes(level as EffortLevel)) {
     return hostT(locale, "用法: /effort [low|medium|high|xhigh|max|ultra|off]");
@@ -2130,19 +2149,21 @@ async function handleCoreEngineCommand(
       locale,
       "当前引擎：{0}\n用 /engine <名称> 选择引擎：\n{1}\n{2}",
       cfg.engine,
-      LARK_ENGINE_CHOICES.filter(choice => (choice !== "pi" && choice !== "omp") || cfg.role !== "dispatcher").map((choice) => `/engine ${choice}`).join("\n"),
+      LARK_ENGINE_CHOICES.filter(choice => (choice !== "pi" && choice !== "omp" && choice !== "opencode") || cfg.role !== "dispatcher").map((choice) => `/engine ${choice}`).join("\n"),
       restartNote,
     );
   }
   if (invalid || !LARK_ENGINE_CHOICES.includes(engine as InstanceEngine)) {
-    return hostT(locale, "用法: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp]");
+    return hostT(locale, "用法: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp|opencode]");
   }
 
   const selectedEngine = engine as InstanceEngine;
-  if ((selectedEngine === "pi" || selectedEngine === "omp") && cfg.role === "dispatcher") {
+  if ((selectedEngine === "pi" || selectedEngine === "omp" || selectedEngine === "opencode") && cfg.role === "dispatcher") {
     return selectedEngine === "omp"
       ? (!isChineseLocale(locale) ? "omp is available for ordinary Bots, not Superagent Bots." : "omp 仅用于普通 Bot，不支持幕僚长。")
-      : (!isChineseLocale(locale) ? "Pi is available for ordinary Bots, not Superagent Bots." : "Pi 仅用于普通 Bot，不支持幕僚长。");
+      : selectedEngine === "opencode"
+        ? (!isChineseLocale(locale) ? "OpenCode is available for ordinary Bots, not Superagent Bots." : "OpenCode 仅用于普通 Bot，不支持幕僚长。")
+        : (!isChineseLocale(locale) ? "Pi is available for ordinary Bots, not Superagent Bots." : "Pi 仅用于普通 Bot，不支持幕僚长。");
   }
   const engineChanged = cfg.engine !== selectedEngine;
   let resetSessionBindings = false;
@@ -2204,6 +2225,9 @@ async function handleCoreYoloCommand(stateDir: string, action: string, locale: L
     }
     if (cfg.engine === "omp") {
       return hostT(locale, "omp 不提供带沙箱的 full-auto，权限未更改。工具审批请用 /yolo off；原生访问请用 /yolo unsafe，这不会提供 OS 沙箱。");
+    }
+    if (cfg.engine === "opencode") {
+      return hostT(locale, "OpenCode 不提供带沙箱的 full-auto，权限未更改。工具审批请用 /yolo off；原生访问请用 /yolo unsafe，这不会提供 OS 沙箱。");
     }
     const engine = await updateInstanceApprovalMode(stateDir, "full-auto");
     if (engine === "kimi") {

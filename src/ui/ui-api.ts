@@ -57,13 +57,13 @@ export interface UiApiDeps {
 const EDITABLE_FIELDS = ["engine", "model", "effort", "locale", "verbosity", "budgetUsd"] as const;
 type EditableField = (typeof EDITABLE_FIELDS)[number];
 
-const VALID_ENGINES = new Set(["codex", "claude", "antigravity", "kimi", "deepseek", "pi", "omp"]);
+const VALID_ENGINES = new Set(["codex", "claude", "antigravity", "kimi", "deepseek", "pi", "omp", "opencode"]);
 
 class UiConfigValidationError extends Error {}
 
 function configEngine(config: Record<string, unknown>): InstanceConfig["engine"] {
   return config.engine === "claude" || config.engine === "antigravity" ||
-      config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp"
+      config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "opencode"
     ? config.engine
     : "codex";
 }
@@ -75,8 +75,8 @@ function applyUiConfigPatch(
   const targetEngine = typeof applied.engine === "string"
     ? applied.engine as InstanceConfig["engine"]
     : configEngine(config);
-  if ((targetEngine === "pi" || targetEngine === "omp") && config.role === "dispatcher") {
-    throw new UiConfigValidationError(targetEngine === "omp" ? "omp is available for ordinary Bots, not Superagent Bots." : "Pi is available for ordinary Bots, not Superagent Bots.");
+  if ((targetEngine === "pi" || targetEngine === "omp" || targetEngine === "opencode") && config.role === "dispatcher") {
+    throw new UiConfigValidationError(targetEngine === "omp" ? "omp is available for ordinary Bots, not Superagent Bots." : targetEngine === "opencode" ? "OpenCode is available for ordinary Bots, not Superagent Bots." : "Pi is available for ordinary Bots, not Superagent Bots.");
   }
   if (typeof applied.engine === "string") {
     applyEngineSelection(config, targetEngine);

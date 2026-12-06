@@ -5,9 +5,9 @@ import "./pi-model-select.css";
 
 /** Pi and omp identify models natively as provider + model, not one globally unique model ID. */
 export function PiModelSelect({ models, value, disabled, change, engine = "pi", defaultLabel, searching = false }: {
-  models: readonly ModelOption[]; value: string; disabled?: boolean; change: (value: string) => void; engine?: "pi" | "omp"; defaultLabel?: string; searching?: boolean;
+  models: readonly ModelOption[]; value: string; disabled?: boolean; change: (value: string) => void; engine?: "pi" | "omp" | "opencode"; defaultLabel?: string; searching?: boolean;
 }) {
-  const effectiveDefaultLabel = defaultLabel ?? (engine === "omp" ? t("跟随 omp 默认") : t("跟随 Pi 默认"));
+  const effectiveDefaultLabel = defaultLabel ?? (engine === "opencode" ? t("跟随 OpenCode 默认") : engine === "omp" ? t("跟随 omp 默认") : t("跟随 Pi 默认"));
   if (searching) {
     if (!models.length) return <div className="pi-model-fields"><p className="muted" role="status">{t("没有匹配的模型")}</p></div>;
     return <div className="pi-model-fields">
@@ -34,8 +34,13 @@ export function PiModelSelect({ models, value, disabled, change, engine = "pi", 
   </div>;
 }
 
-export function PiModelCatalogNotice({ status, engine = "pi" }: { status: "ready" | "no-models" | "unavailable" | undefined; engine?: "pi" | "omp" }) {
+export function PiModelCatalogNotice({ status, engine = "pi" }: { status: "ready" | "no-models" | "unavailable" | undefined; engine?: "pi" | "omp" | "opencode" }) {
   if (status === "ready") return null;
+  if (engine === "opencode") {
+    return <p className="dashboard-notice" role="status">{status === "no-models"
+      ? t("OpenCode 已安装，但未提供可用模型。请在主机上运行 opencode auth login 完成登录，或配置模型提供商，然后重新读取。")
+      : t("暂未读取到 OpenCode 模型列表。请检查主机上的 OpenCode 配置，然后重新读取；已保存的选择不会被清除。")}</p>;
+  }
   if (engine === "omp") {
     return <p className="dashboard-notice" role="status">{status === "no-models"
       ? t("omp 已安装，但未提供可用模型。请在主机上运行 omp 并执行 /login 完成登录，或配置本地模型，然后重新读取。")

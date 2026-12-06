@@ -84,13 +84,13 @@ it("CLI refresh uses exactly the same versioned scope and never creates a turn",
   const f = fixture(), value = await f.quotas.scope("bot", false);
   const client = { ready: { serverCapabilities: [ENGINE_QUOTA_CAPABILITY] }, request: vi.fn(async () => value) };
   await engineQuotaCommand(client as never, { bot: "bot", refresh: true, revision: "rev" });
-  expect(client.request).toHaveBeenCalledExactlyOnceWith("/api/engine-quotas/bot?includeOmp=1&refresh=1&revision=rev");
+  expect(client.request).toHaveBeenCalledExactlyOnceWith("/api/engine-quotas/bot?includeOmp=1&includeOpencode=1&refresh=1&revision=rev");
   await expect(engineQuotaCommand(client as never, { refresh: true })).rejects.toThrow();
   expect(client.request).toHaveBeenCalledOnce();
 
   const upgraded = { ready: { serverCapabilities: [ENGINE_QUOTA_CAPABILITY, ENGINE_QUOTA_CURRENCY_CAPABILITY] }, request: vi.fn(async () => value) };
   await engineQuotaCommand(upgraded as never, { bot: "bot", refresh: true, revision: "rev" });
-  expect(upgraded.request).toHaveBeenCalledExactlyOnceWith("/api/engine-quotas/bot?includeOmp=1&refresh=1&revision=rev&balances=currency");
+  expect(upgraded.request).toHaveBeenCalledExactlyOnceWith("/api/engine-quotas/bot?includeOmp=1&includeOpencode=1&refresh=1&revision=rev&balances=currency");
   expect(SERVER_CAPABILITIES).toContain(ENGINE_QUOTA_CURRENCY_CAPABILITY);
   expect(CAPABILITIES).not.toContain(ENGINE_QUOTA_CURRENCY_CAPABILITY);
 });

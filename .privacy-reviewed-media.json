@@ -3166,6 +3166,13 @@
       "note": "Original monochrome geometric SVG icon for oh-my-pi (omp); full SVG source reviewed, no private data or external resource references."
     },
     {
+      "path": "client/src/assets/model-brands/opencode.svg",
+      "sha256": "c19cff08cca8a0a0645c79e460379d0ac4b20682e103f4e998d1bc2d52266c68",
+      "reviewer": "antigravity",
+      "method": "visual-review",
+      "note": "Original monochrome geometric SVG icon for OpenCode; full SVG source reviewed, no private data or external resource references."
+    },
+    {
       "path": "client/src/brand/apple-touch-icon.png",
       "sha256": "f34571eee51a273e09c02bd85b60dce433cd3ed106374f8b56fc7f0d1f0fea13",
       "reviewer": "codex",

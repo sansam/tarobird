@@ -8107,5 +8107,13 @@
   "未连接到远端主机。请检查连接后重试。": "Could not reach the remote host. Check the connection and retry.",
   "远端主机未及时确认发言结果。请先核对群内记录。": "The remote host has not confirmed the result in time. Check the group history first.",
   "远端附件传输未完成。请检查主机连接并重试。": "The attachment transfer did not finish. Check the host connection and retry.",
-  "请更新此设备上的 App 后管理含远端成员的讨论。": "Update the app on this device to manage discussions with remote members."
+  "请更新此设备上的 App 后管理含远端成员的讨论。": "Update the app on this device to manage discussions with remote members.",
+  "原生访问 · OpenCode": "Native access · OpenCode",
+  "自动同意 OpenCode 发出的工具权限请求；没有系统沙箱。": "Automatically approves tool permission requests from OpenCode, without an OS sandbox.",
+  "工具审批 · OpenCode": "Tool approval · OpenCode",
+  "当 OpenCode 发起权限请求时，在对话中逐项确认；没有系统沙箱。": "TaroBird asks in chat for each permission request from OpenCode, without an OS sandbox.",
+  "OpenCode 费用按模型标价估算，订阅登录时不代表实际账单。": "OpenCode reports cost when supplied by the provider; with a subscription login, this may not reflect your actual bill.",
+  "跟随 OpenCode 默认": "Follow OpenCode defaults",
+  "OpenCode 已安装，但未提供可用模型。请在主机上运行 opencode auth login 完成登录，或配置模型提供商，然后重新读取。": "OpenCode is installed but has no available models. Run opencode auth login on the host, or configure a model provider, then refresh.",
+  "暂未读取到 OpenCode 模型列表。请检查主机上的 OpenCode 配置，然后重新读取；已保存的选择不会被清除。": "OpenCode models could not be loaded. Check OpenCode on the host, then refresh. Your saved selection is retained."
 }

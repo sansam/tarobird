@@ -18,6 +18,7 @@ const engines: Record<QuotaEngine, string> = {
   deepseek: "DeepSeek",
   pi: "Pi",
   omp: "oh-my-pi (omp)",
+  opencode: "OpenCode",
 };
 
 function reasonText(reason: QuotaReason | undefined, engine: QuotaEngine, authMode?: QuotaAuthMode): string {

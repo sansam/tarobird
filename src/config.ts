@@ -6,6 +6,7 @@ import { normalizeInstanceName } from "./instance.js";
 import type { AppConfig } from "./types.js";
 import { resolvePiExecutable } from "./runtime/pi-executable.js";
 import { resolveOmpExecutable } from "./runtime/omp-executable.js";
+import { resolveOpencodeExecutable } from "./runtime/opencode-executable.js";
 import { resolveDeepSeekExecutable } from "./runtime/deepseek-executable.js";
 
 export interface EnvSource {
@@ -42,6 +43,9 @@ export interface EnvSource {
   OMP_EXECUTABLE?: string;
   OMP_CONFIG_DIR?: string;
   OMP_PROFILE?: string;
+  OPENCODE_EXECUTABLE?: string;
+  OPENCODE_CONFIG?: string;
+  OPENCODE_CONFIG_DIR?: string;
   KIMI_EXECUTABLE?: string;
   KIMI_CODE_HOME?: string;
   ANTIGRAVITY_EXECUTABLE?: string;
@@ -211,6 +215,7 @@ function resolveBaseConfig(env: EnvSource, telegramBotToken: string): AppConfig 
     kimiExecutable: resolveDefaultKimiExecutable(env),
     piExecutable: resolvePiExecutable(env as NodeJS.ProcessEnv),
     ompExecutable: resolveOmpExecutable(env as NodeJS.ProcessEnv),
+    opencodeExecutable: resolveOpencodeExecutable(env as NodeJS.ProcessEnv),
     antigravityExecutable: resolveDefaultAntigravityExecutable(env),
   };
 }

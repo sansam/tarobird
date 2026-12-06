@@ -1,5 +1,11 @@
 # Entrypoint Map
 
+[OpenCode ACP engine](client/opencode-engine.md) maps the built-in `opencode`
+ordinary Bot engine (`src/codex/opencode-acp-adapter.ts`,
+`src/runtime/opencode-executable.ts`, `src/runtime/opencode-model-discovery.ts`),
+speaking native `opencode acp` over stdio JSON-RPC 2.0 NDJSON with
+`includeOpencode=1` API gating and `tests/opencode-acp-adapter.test.ts` coverage.
+
 [Pi native engine](client/pi-engine.md) maps the native RPC adapter, shared
 discovery, provider/model selection, session controls and permission bridge.
 Pi is available for ordinary Bots, not Superagent creation or conversion.

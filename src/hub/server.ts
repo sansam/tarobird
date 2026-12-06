@@ -2884,8 +2884,9 @@ export class HubServer {
         await requireOwner();
         const url = new URL(req.url ?? "/", "http://hub"), refresh = url.searchParams.get("refresh") === "1", revision = url.searchParams.get("revision") ?? undefined, includeCurrencyBalances = url.searchParams.get("balances") === "currency";
         const includeOmp = url.searchParams.get("includeOmp") === "1";
+        const includeOpencode = url.searchParams.get("includeOpencode") === "1";
         if (revision && (revision.length > 128 || !/^[a-zA-Z0-9_.:-]+$/.test(revision)) || refresh && !quotaRoute[1]) throw new HubError("quota_request_invalid", 400);
-        const quotas = hubEngineQuotas({ bots: () => this.store.bots(userId), validate, includeOmp,
+        const quotas = hubEngineQuotas({ bots: () => this.store.bots(userId), validate, includeOmp, includeOpencode,
           connection: id => { const connection = this.bots.get(id); return connection ? { key: connection, supported: connection.engineQuota, ready: connection.ready } : undefined; },
           call: (id, request) => this.callBot(id, "quota.get", request, request.refresh ? ENGINE_QUOTA_HUB_REFRESH_MS : 2_500),
           proofStore: this.quotaAccountProofs,
@@ -2967,10 +2968,11 @@ export class HubServer {
           );
         }
         // Existing clients validate a closed engine enum (five pre-Pi, six in v1.6.0).
-        // Gate Pi on includePi=1 and omp on includeOmp=1 so older clients stay compatible.
+        // Gate Pi on includePi=1, omp on includeOmp=1, and opencode on includeOpencode=1 so older clients stay compatible.
         const includePi = url.searchParams.get("includePi") === "1";
         const includeOmp = url.searchParams.get("includeOmp") === "1";
-        await reply(200, { ...view, engines: view.engines.filter(engine => (engine.id !== "pi" || includePi) && (engine.id !== "omp" || includeOmp)) }); return;
+        const includeOpencode = url.searchParams.get("includeOpencode") === "1";
+        await reply(200, { ...view, engines: view.engines.filter(engine => (engine.id !== "pi" || includePi) && (engine.id !== "omp" || includeOmp) && (engine.id !== "opencode" || includeOpencode)) }); return;
       }
       if (route === "/api/settings/custom-agents" && ["GET", "PUT", "POST"].includes(req.method ?? "")) {
         await requireOwner();
@@ -3741,10 +3743,11 @@ export class HubServer {
             },
           });
           // Existing clients validate closed engine enums (five pre-Pi, six in v1.6.0).
-          // Gate Pi on includePi=1, omp on includeOmp=1, and customAgents on includeCustomAgents=1 independently.
+          // Gate Pi on includePi=1, omp on includeOmp=1, opencode on includeOpencode=1, and customAgents on includeCustomAgents=1 independently.
           const includePi = url.searchParams.get("includePi") === "1";
           const includeOmp = url.searchParams.get("includeOmp") === "1";
-          await reply(200, { ...catalog, engines: catalog.engines.filter(engine => (engine.id !== "pi" || includePi) && (engine.id !== "omp" || includeOmp)) });
+          const includeOpencode = url.searchParams.get("includeOpencode") === "1";
+          await reply(200, { ...catalog, engines: catalog.engines.filter(engine => (engine.id !== "pi" || includePi) && (engine.id !== "omp" || includeOmp) && (engine.id !== "opencode" || includeOpencode)) });
         }
         else await reply(201, await this.botManager.create(userId, createBotSchema.parse(await this.jsonBody(req)), validateInQueue, { includeCatalogFailureReason, interactiveDeepSeek }));
         return;

@@ -11,12 +11,13 @@ import { resolveSearchRouting } from "./search-routing.js";
 import { collectClaudeSearchMcpEntries, collectCodexSearchMcpEntries, createNativeSearchMcpPlanner, searchMcpBlocksManaged } from "./native-search-mcp.js";
 import { piAgentDir } from "../codex/pi-session-store.js";
 import { ompAgentDir } from "./omp-executable.js";
+import { opencodeConfigDir } from "./opencode-executable.js";
 import { collectPiSearchMcpEntries } from "../codex/pi-search-mcp.js";
 import { redactSecrets } from "./secret-redaction.js";
 
 const object = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const clean = (value: unknown, max = 500) => typeof value === "string" ? redactSecrets(value).replace(/https?:\/\/\S+/g, "[URL]").replace(/[\x00-\x1f\x7f-\x9f]/g, " ").slice(0, max) : "";
-const engineNames = ["codex", "claude", "kimi", "deepseek", "antigravity", "pi", "omp"] as const;
+const engineNames = ["codex", "claude", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode"] as const;
 export type CapabilityEngine = typeof engineNames[number];
 type Options = { env?: NodeJS.ProcessEnv; offline?: boolean };
 /** A registered Bot: its own state, workspace and project-scoped settings. */
@@ -250,6 +251,21 @@ async function scanEngine(scan: Scanner, engine: CapabilityEngine, env: NodeJS.P
       await jsonMcp(path.join(workspace, ".omp/mcp.json"), "workspace/.omp/mcp.json", "workspace");
       await piSkills(path.join(workspace, ".omp/skills"), "workspace/.omp/skills", "workspace");
       await piSkills(path.join(workspace, ".agents/skills"), "workspace/.agents/skills", "workspace");
+    }
+  } else if (engine === "opencode") {
+    const configDir = opencodeConfigDir(env, home);
+    const labelBase = env.OPENCODE_CONFIG_DIR?.trim() ? "$OPENCODE_CONFIG_DIR" : "~/.config/opencode";
+    if (user) {
+      const data = await document(path.join(configDir, "opencode.json"), `${labelBase}/opencode.json`);
+      mcp(data.mcp, `${labelBase}/opencode.json`, "user");
+      await skills(path.join(configDir, "skills"), `${labelBase}/skills`, "user");
+      await skills(path.join(home, ".agents/skills"), "~/.agents/skills", "user");
+    }
+    if (workspace) {
+      const wsData = await document(path.join(workspace, "opencode.json"), "workspace/opencode.json");
+      mcp(wsData.mcp, "workspace/opencode.json", "workspace");
+      await skills(path.join(workspace, ".opencode/skills"), "workspace/.opencode/skills", "workspace");
+      await skills(path.join(workspace, ".agents/skills"), "workspace/.agents/skills", "workspace");
     }
   } else {
     // Harness patches can contain executable !!js and profile/plugin indirection.

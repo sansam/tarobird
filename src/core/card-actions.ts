@@ -94,11 +94,12 @@ type AskUserQuestionCardQuestion = {
 };
 
 function isAskUserQuestionRequest(request: EngineApprovalRequest): boolean {
-  return (request.engine === "claude" || request.engine === "kimi" || request.engine === "deepseek" || request.engine === "codex" || request.engine === "pi" || request.engine === "antigravity" || request.engine === "omp")
+  return (request.engine === "claude" || request.engine === "kimi" || request.engine === "deepseek" || request.engine === "codex" || request.engine === "pi" || request.engine === "antigravity" || request.engine === "omp" || request.engine === "opencode")
     && request.toolName === "AskUserQuestion";
 }
 
 function renderApprovalEngineLabel(engine: EngineApprovalRequest["engine"] | undefined): string {
+  if (engine === "opencode") return "OpenCode";
   if (engine === "omp") return "oh-my-pi";
   if (engine === "pi") return "Pi";
   if (engine === "deepseek") {
@@ -1410,7 +1411,7 @@ export async function handleCoreCardAction(input: {
       );
       return true;
     }
-    const kind = cfg.engine === "omp" ? "omp" : cfg.engine === "pi" ? "pi" : cfg.engine === "antigravity"
+    const kind = cfg.engine === "opencode" ? "opencode" : cfg.engine === "omp" ? "omp" : cfg.engine === "pi" ? "pi" : cfg.engine === "antigravity"
       ? "antigravity"
       : cfg.engine === "kimi"
         ? "kimi"
@@ -1421,7 +1422,7 @@ export async function handleCoreCardAction(input: {
     const effectiveWorkspace = conversationWorkspace ?? resolveInstanceWorkspacePath(cfg);
     const sessions = kind === "antigravity"
       ? await scanRecentAntigravityConversations(24)
-      : (kind === "kimi" || kind === "deepseek" || kind === "pi" || kind === "omp") && input.bridge?.listExternalSessions
+      : (kind === "kimi" || kind === "deepseek" || kind === "pi" || kind === "omp" || kind === "opencode") && input.bridge?.listExternalSessions
         ? (await input.bridge.listExternalSessions({ ...(effectiveWorkspace ? { cwd: effectiveWorkspace } : {}), limit: 20 })).map((session) => {
             const modifiedAt = new Date(session.updatedAt ?? 0);
             return {
@@ -1458,7 +1459,7 @@ export async function handleCoreCardAction(input: {
     value.cctb_lark === "resume" &&
     typeof value.conversationKey === "string" &&
     typeof value.sessionId === "string" &&
-    (value.engine === "claude" || value.engine === "antigravity" || value.engine === "kimi" || value.engine === "deepseek" || value.engine === "pi" || value.engine === "omp")
+    (value.engine === "claude" || value.engine === "antigravity" || value.engine === "kimi" || value.engine === "deepseek" || value.engine === "pi" || value.engine === "omp" || value.engine === "opencode")
   ) {
     if (!input.stateDir) {
       return false;
@@ -1483,8 +1484,8 @@ export async function handleCoreCardAction(input: {
       return true;
     }
     let resumeValue = value;
-    if (value.engine === "kimi" || value.engine === "deepseek" || value.engine === "pi" || value.engine === "omp") {
-      const engineName = value.engine === "omp" ? "oh-my-pi" : value.engine === "pi" ? "Pi" : value.engine === "deepseek" ? "DeepSeek Harness" : "Kimi";
+    if (value.engine === "kimi" || value.engine === "deepseek" || value.engine === "pi" || value.engine === "omp" || value.engine === "opencode") {
+      const engineName = value.engine === "opencode" ? "OpenCode" : value.engine === "omp" ? "oh-my-pi" : value.engine === "pi" ? "Pi" : value.engine === "deepseek" ? "DeepSeek Harness" : "Kimi";
       const validateHarnessSession = input.bridge?.validateCodexThread?.bind(input.bridge);
       if (!validateHarnessSession) {
         await input.channel.send(
@@ -3518,7 +3519,7 @@ async function applyCoreResumeCardActionUnlocked(
         ? "deepseek"
         : value.engine === "pi"
           ? "pi"
-          : value.engine === "omp" ? "omp" : "claude";
+          : value.engine === "omp" ? "omp" : value.engine === "opencode" ? "opencode" : "claude";
   const sessionId = String(value.sessionId);
   const sessionStore = new SessionStore(path.join(stateDir, "session.json"));
   const cfg = await loadInstanceConfig(stateDir);
@@ -3526,7 +3527,7 @@ async function applyCoreResumeCardActionUnlocked(
     return renderCoreResumeEngineChanged(locale);
   }
   let workspacePath: string | null = null;
-  if (engine === "claude" || engine === "kimi" || engine === "deepseek" || engine === "pi" || engine === "omp") {
+  if (engine === "claude" || engine === "kimi" || engine === "deepseek" || engine === "pi" || engine === "omp" || engine === "opencode") {
     const candidate = typeof value.workspacePath === "string" && value.workspacePath.trim()
       ? value.workspacePath
       : null;
@@ -3546,7 +3547,7 @@ async function applyCoreResumeCardActionUnlocked(
 
   const existing = await sessionStore.findByConversationKeySafe(conversationKey);
   const currentResume = resolveConversationResume(existing.record, cfg.resume);
-  const nextResume: ResumeState | null = (engine === "claude" || engine === "kimi" || engine === "deepseek" || engine === "pi" || engine === "omp") && workspacePath
+  const nextResume: ResumeState | null = (engine === "claude" || engine === "kimi" || engine === "deepseek" || engine === "pi" || engine === "omp" || engine === "opencode") && workspacePath
     ? {
       sessionId,
       dirName: typeof value.dirName === "string" ? value.dirName : sessionId,
@@ -3566,7 +3567,7 @@ async function applyCoreResumeCardActionUnlocked(
     }),
   });
 
-  if ((engine === "claude" || engine === "kimi" || engine === "deepseek" || engine === "pi" || engine === "omp") && workspacePath) {
+  if ((engine === "claude" || engine === "kimi" || engine === "deepseek" || engine === "pi" || engine === "omp" || engine === "opencode") && workspacePath) {
     await updateInstanceConfig(stateDir, (config) => {
       delete config.resume;
     });
@@ -3581,6 +3582,11 @@ async function applyCoreResumeCardActionUnlocked(
       return !isChineseLocale(locale)
         ? `Attached omp session: ${sessionId}\nWorkspace: ${workspacePath}\n\nSend a message to continue. Use /detach when done.`
         : `已绑定 omp session：${sessionId}\n工作区：${workspacePath}\n\n发送消息继续对话，完成后发 /detach 断开。`;
+    }
+    if (engine === "opencode") {
+      return !isChineseLocale(locale)
+        ? `Attached OpenCode session: ${sessionId}\nWorkspace: ${workspacePath}\n\nSend a message to continue. Use /detach when done.`
+        : `已绑定 OpenCode session：${sessionId}\n工作区：${workspacePath}\n\n发送消息继续对话，完成后发 /detach 断开。`;
     }
     if (engine === "deepseek") {
       return hostT(locale, "已绑定 DeepSeek Harness session：{0}\n工作区：{1}\n\n发送消息继续对话，完成后发 /detach 断开。", sessionId, workspacePath);

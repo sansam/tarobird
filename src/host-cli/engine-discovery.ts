@@ -265,6 +265,7 @@ export function discoverWindowsEngineDirectories(
       path.win32.join(validHome, ".kimi-code", "bin"),
       path.win32.join(validHome, ".kimi", "bin"),
       path.win32.join(validHome, ".dsh", "bin"),
+      path.win32.join(validHome, ".opencode", "bin"),
     ] : []),
     ...(piAgent ? [path.win32.join(piAgent, "bin")] : []),
     // Volta's default per-user root, a default Scoop root next to a custom one, and
@@ -295,6 +296,7 @@ export function discoverEngineDirectories(
   const candidates = [
     path.join(root("VOLTA_HOME", path.join(home, ".volta")), "bin"),
     path.join(root("BUN_INSTALL", path.join(home, ".bun")), "bin"),
+    path.join(home, ".opencode", "bin"),
     path.join(root("ASDF_DATA_DIR", path.join(home, ".asdf")), "shims"),
     path.join(root("MISE_DATA_DIR", path.join(data, "mise")), "shims"),
     path.join(fnm, "aliases/default/bin"),

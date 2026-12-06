@@ -45,7 +45,7 @@ export async function modelSettings(
   try {
     assertNotCancelled();
     const file = path.join(stateDir, "config.json");
-    const initial = engine === "pi" || engine === "omp" || engine === "deepseek" ? await readConfig(file) : undefined;
+    const initial = engine === "pi" || engine === "omp" || engine === "opencode" || engine === "deepseek" ? await readConfig(file) : undefined;
     const workspace = initial?.workspacePath ?? initial?.resume?.workspacePath ?? path.join(stateDir, "workspace");
     const update = patch === undefined ? undefined : modelPatchSchema.parse(patch);
     // An unchanged DeepSeek save can use the passive catalog. Changed settings
@@ -76,11 +76,11 @@ export async function modelSettings(
       if (engine === "deepseek" && (config.deepseekConfigSource ?? "web") !== (initial?.deepseekConfigSource ?? "web")) throw new Error("model_conflict");
       const before = snapshot(config, engine, activeCount(), choices, verifiedCatalog?.revision);
       if (verifiedCatalog && !await verifiedCatalog.current()) throw new Error("model_conflict");
-      if ((engine === "pi" || engine === "omp" || engine === "deepseek") && (config.workspacePath ?? config.resume?.workspacePath ?? path.join(stateDir, "workspace")) !== workspace) throw new Error("model_conflict");
+      if ((engine === "pi" || engine === "omp" || engine === "opencode" || engine === "deepseek") && (config.workspacePath ?? config.resume?.workspacePath ?? path.join(stateDir, "workspace")) !== workspace) throw new Error("model_conflict");
       if (catalog.status) before.catalogStatus = catalog.status;
       if (verifiedCatalog?.needsRefresh) before.catalogNeedsRefresh = true;
       if (!update) return before;
-      if (engine !== "pi" && engine !== "omp" && engine !== "deepseek") modelValueSchema.max(128).parse(update.model);
+      if (engine !== "pi" && engine !== "omp" && engine !== "opencode" && engine !== "deepseek") modelValueSchema.max(128).parse(update.model);
       if (update.revision !== before.revision) throw new Error("model_conflict");
       let model = normalizeModelCommandInput(engine, update.model);
       const effort = update.effort ?? before.effort;

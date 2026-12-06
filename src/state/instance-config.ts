@@ -34,7 +34,7 @@ import { isExtendedCodexEffort, knownCodexModelSupportsEffort } from "../codex/m
 import { normalizeCodexServiceTier, normalizeOmpServiceTier } from "../client-protocol/speed.js";
 
 export type { EffortLevel };
-export type InstanceEngine = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "custom-acp";
+export type InstanceEngine = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "opencode" | "custom-acp";
 
 export const CLAUDE_MODEL_CHOICES = [
   "claude-opus-5-5[1m]",
@@ -48,6 +48,7 @@ export const DEFAULT_CLAUDE_EFFORT: EffortLevel = "xhigh";
 export const DEFAULT_CODEX_EFFORT: EffortLevel = "xhigh";
 export const KIMI_EFFORT_LEVELS = ["low", "high", "max"] as const satisfies readonly EffortLevel[];
 export const ANTIGRAVITY_EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const satisfies readonly EffortLevel[];
+export const OPENCODE_EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const satisfies readonly EffortLevel[];
 // DSH reasoning levels are model-owned. This is the shared protocol vocabulary,
 // not a model capability list; catalog/settings and the native adapter validate
 // the exact route. Empty means default, while off is an explicit native choice.
@@ -88,6 +89,12 @@ export function getEngineEffortValidationError(
     !ANTIGRAVITY_EFFORT_LEVELS.includes(effort as (typeof ANTIGRAVITY_EFFORT_LEVELS)[number])
   ) {
     return "Antigravity effort supports only low, medium, high, xhigh, or max";
+  }
+  if (
+    engine === "opencode" &&
+    !OPENCODE_EFFORT_LEVELS.includes(effort as (typeof OPENCODE_EFFORT_LEVELS)[number])
+  ) {
+    return "OpenCode effort supports only low, medium, high, xhigh, or max";
   }
   return undefined;
 }
@@ -223,13 +230,15 @@ function sanitizeConfigCompatibility(config: ConfigFile, configPath: string): Co
   delete sanitized.effort;
   const logReason = engine === "antigravity"
     ? "Antigravity supports only low, medium, high, xhigh, and max"
-    : engine === "deepseek"
-      ? "DeepSeek Harness effort is not recognized"
-      : engine === "kimi"
-        ? "Kimi ACP supports only low, high, and max"
-        : engine === "claude" || engine === "pi" || engine === "omp"
-          ? reason
-          : "the selected Codex model does not advertise that effort";
+    : engine === "opencode"
+      ? "OpenCode supports only low, medium, high, xhigh, and max"
+      : engine === "deepseek"
+        ? "DeepSeek Harness effort is not recognized"
+        : engine === "kimi"
+          ? "Kimi ACP supports only low, high, and max"
+          : engine === "claude" || engine === "pi" || engine === "omp"
+            ? reason
+            : "the selected Codex model does not advertise that effort";
   console.error(
     `Ignored incompatible effort ${effort} in ${configPath}; ${logReason}.`,
   );
@@ -431,9 +440,9 @@ export function applyEngineSelection(
   config: Record<string, unknown>,
   engine: InstanceEngine,
 ): { clearedModel: boolean; enabledFullAuto: boolean } {
-  if ((engine === "pi" || engine === "omp" || engine === "custom-acp") && config.role === "dispatcher") throw new Error(engine === "omp" ? "omp is available for ordinary Bots, not Superagent Bots." : engine === "custom-acp" ? "Custom ACP agents are available for ordinary Bots, not Superagent Bots." : "Pi is available for ordinary Bots, not Superagent Bots.");
+  if ((engine === "pi" || engine === "omp" || engine === "opencode" || engine === "custom-acp") && config.role === "dispatcher") throw new Error(engine === "omp" ? "omp is available for ordinary Bots, not Superagent Bots." : engine === "opencode" ? "OpenCode is available for ordinary Bots, not Superagent Bots." : engine === "custom-acp" ? "Custom ACP agents are available for ordinary Bots, not Superagent Bots." : "Pi is available for ordinary Bots, not Superagent Bots.");
   const previousEngine =
-    config.engine === "claude" || config.engine === "codex" || config.engine === "antigravity" || config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "custom-acp"
+    config.engine === "claude" || config.engine === "codex" || config.engine === "antigravity" || config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "opencode" || config.engine === "custom-acp"
       ? config.engine
       : undefined;
   const hadModelOverride = typeof config.model === "string" && config.model.trim().length > 0;
@@ -443,8 +452,8 @@ export function applyEngineSelection(
     delete config.customAgentId;
   }
 
-  if ((engine === "pi" || engine === "omp" || engine === "custom-acp") && previousEngine !== engine) {
-    // Follow Pi/omp/custom-acp's own default, not another engine's reasoning override.
+  if ((engine === "pi" || engine === "omp" || engine === "opencode" || engine === "custom-acp") && previousEngine !== engine) {
+    // Follow Pi/omp/opencode/custom-acp's own default, not another engine's reasoning override.
     delete config.effort;
     if (config.approvalMode === "full-auto") config.approvalMode = "normal";
   }
@@ -529,7 +538,7 @@ export async function readValidatedConfigFile(configPath: string, options: { for
     // Legacy defaults apply only to a readable, valid config. Never salvage an
     // invalid approval value by dropping it and thereby selecting Bypass/YOLO.
     const record = parsed as Record<string, unknown>;
-    if ((record.engine === "pi" || record.engine === "omp" || record.engine === "custom-acp") && record.role === "dispatcher") throw new EngineConfigError();
+    if ((record.engine === "pi" || record.engine === "omp" || record.engine === "opencode" || record.engine === "custom-acp") && record.role === "dispatcher") throw new EngineConfigError();
     for (const key of ["engine", "customAgentId", "approvalMode", "claudePermissionMode", "kimiAutoNeverAskAcknowledged", "codexRuntime", "antigravityRuntime", "antigravityAcpLegacyTurnApproval", "deepseekConfigSource"] as const) {
       if (!ConfigFileSchema.shape[key].safeParse(record[key]).success) throw new EngineConfigError();
     }
@@ -579,7 +588,7 @@ export async function loadInstanceConfig(stateDir: string): Promise<InstanceConf
 
   const effort = VALID_EFFORT_LEVELS.includes(config.effort as EffortLevel) ? config.effort as EffortLevel : undefined;
   return {
-    engine: config.engine === "claude" || config.engine === "antigravity" || config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "custom-acp" ? config.engine : "codex",
+    engine: config.engine === "claude" || config.engine === "antigravity" || config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "opencode" || config.engine === "custom-acp" ? config.engine : "codex",
     ...(config.engine === "custom-acp" && typeof config.customAgentId === "string" && config.customAgentId.trim() ? { customAgentId: config.customAgentId.trim() } : {}),
     ...(config.role === "dispatcher" ? { role: "dispatcher" as const } : {}),
     claudeChrome: config.claudeChrome === true,
@@ -696,7 +705,7 @@ export async function updateInstanceApprovalMode(
     const engine: InstanceEngine = config.engine === "claude"
       || config.engine === "antigravity"
       || config.engine === "kimi"
-      || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "custom-acp"
+      || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "opencode" || config.engine === "custom-acp"
       ? config.engine
       : "codex";
     config.approvalMode = approvalMode;

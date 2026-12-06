@@ -11,7 +11,7 @@ import { applyEngineSelection } from "../../state/instance-config.js";
 import type { CommandMessage } from "../../runtime/command-message.js";
 import type { InstanceEngine } from "../../state/instance-config.js";
 
-const ENGINE_CHOICES: InstanceEngine[] = ["claude", "codex", "kimi", "deepseek", "antigravity", "pi", "omp"];
+const ENGINE_CHOICES: InstanceEngine[] = ["claude", "codex", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode"];
 
 function isCompactCommand(text: string): boolean {
   return /^\/compact(?:@\w+)?(?:\s|$)/i.test(text.trim());
@@ -162,16 +162,18 @@ export async function handleLocalEngineCoreCommand(input: {
   if (engineCmd) {
     let engineMessage: string;
     if (!engineCmd.engine && !engineCmd.invalid) {
-      const options = ENGINE_CHOICES.filter(engine => (engine !== "pi" && engine !== "omp") || cfg.role !== "dispatcher").map((engine) => `/engine ${engine}`).join("\n");
+      const options = ENGINE_CHOICES.filter(engine => (engine !== "pi" && engine !== "omp" && engine !== "opencode") || cfg.role !== "dispatcher").map((engine) => `/engine ${engine}`).join("\n");
       engineMessage = hostT(locale, "当前引擎：{0}\n用 /engine <名称> 选择引擎：\n{1}\n切换后重启此实例以生效。", cfg.engine, options);
       await context.api.sendMessage(normalized.chatId, engineMessage);
     } else if (engineCmd.invalid || !ENGINE_CHOICES.includes(engineCmd.engine as InstanceEngine)) {
-      engineMessage = hostT(locale, "用法: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp]");
+      engineMessage = hostT(locale, "用法: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp|opencode]");
       await context.api.sendMessage(normalized.chatId, engineMessage);
-    } else if ((engineCmd.engine === "pi" || engineCmd.engine === "omp") && cfg.role === "dispatcher") {
+    } else if ((engineCmd.engine === "pi" || engineCmd.engine === "omp" || engineCmd.engine === "opencode") && cfg.role === "dispatcher") {
       engineMessage = engineCmd.engine === "omp"
         ? (locale === "zh" ? "omp 仅用于普通 Bot，不支持幕僚长。" : "omp is available for ordinary Bots, not Superagent Bots.")
-        : (locale === "zh" ? "Pi 仅用于普通 Bot，不支持幕僚长。" : "Pi is available for ordinary Bots, not Superagent Bots.");
+        : engineCmd.engine === "opencode"
+          ? (locale === "zh" ? "OpenCode 仅用于普通 Bot，不支持幕僚长。" : "OpenCode is available for ordinary Bots, not Superagent Bots.")
+          : (locale === "zh" ? "Pi 仅用于普通 Bot，不支持幕僚长。" : "Pi is available for ordinary Bots, not Superagent Bots.");
       await context.api.sendMessage(normalized.chatId, engineMessage);
     } else {
       const selectedEngine = engineCmd.engine as InstanceEngine;
@@ -344,14 +346,14 @@ export async function handleLocalEngineCoreCommand(input: {
   }
 
   if (isContextCommand(normalized.text)) {
-    if (cfg.engine === "deepseek" || cfg.engine === "pi" || cfg.engine === "omp" || cfg.engine === "antigravity" && cfg.antigravityRuntime === "acp") {
+    if (cfg.engine === "deepseek" || cfg.engine === "pi" || cfg.engine === "omp" || cfg.engine === "opencode" || cfg.engine === "antigravity" && cfg.antigravityRuntime === "acp") {
       const usage = await bridge.getContextUsage?.({
         chatId: normalized.chatId,
         messageThreadId: normalized.messageThreadId,
         conversationKey: normalized.conversationKey,
         workspaceOverride: cfg.engine === "pi" || cfg.engine === "omp" ? cfg.workspacePath ?? cfg.resume?.workspacePath : cfg.resume?.workspacePath ?? cfg.workspacePath,
       }) ?? null;
-      const msg = renderContextUsage(usage, locale, cfg.engine === "omp" ? "oh-my-pi (omp)" : cfg.engine === "pi" ? "Pi" : cfg.engine === "antigravity" ? "Antigravity" : "DeepSeek Harness");
+      const msg = renderContextUsage(usage, locale, cfg.engine === "opencode" ? "OpenCode" : cfg.engine === "omp" ? "oh-my-pi (omp)" : cfg.engine === "pi" ? "Pi" : cfg.engine === "antigravity" ? "Antigravity" : "DeepSeek Harness");
       await context.api.sendMessage(normalized.chatId, msg);
       await appendCommandSuccessAuditEventBestEffort(stateDir, context, normalized, {
         startedAt,

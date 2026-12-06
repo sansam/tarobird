@@ -11,6 +11,7 @@ import { ProcessCodexAdapter } from "../codex/process-adapter.js";
 import { ClaudeStreamAdapter } from "../codex/claude-stream-adapter.js";
 import { PiRpcAdapter } from "../codex/pi-rpc-adapter.js";
 import { OmpRpcAdapter } from "../codex/omp-rpc-adapter.js";
+import { OpencodeAcpAdapter } from "../codex/opencode-acp-adapter.js";
 import { hasCorePostTurnDelivery } from "./delivery.js";
 import { KimiAcpAdapter } from "../codex/kimi-acp-adapter.js";
 import { ProcessAntigravityAdapter } from "../codex/antigravity-adapter.js";
@@ -264,7 +265,7 @@ async function seedIsolatedClaudeConfig(
   ]);
 }
 
-export type EngineType = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "custom-acp";
+export type EngineType = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "opencode" | "custom-acp";
 type CodexRuntime = "app-server" | "process";
 type AntigravityRuntime = "print" | "acp";
 
@@ -277,7 +278,7 @@ export async function readInstanceRuntimeConfig(configPath: string): Promise<{
   claudeChrome: boolean;
 }> {
   const parsed = await readValidatedConfigFile(configPath);
-  const engine = parsed.engine === "claude" || parsed.engine === "antigravity" || parsed.engine === "kimi" || parsed.engine === "deepseek" || parsed.engine === "pi" || parsed.engine === "omp" || parsed.engine === "custom-acp"
+  const engine = parsed.engine === "claude" || parsed.engine === "antigravity" || parsed.engine === "kimi" || parsed.engine === "deepseek" || parsed.engine === "pi" || parsed.engine === "omp" || parsed.engine === "opencode" || parsed.engine === "custom-acp"
     ? parsed.engine
     : "codex";
   const approvalMode = resolveApprovalModeForEngine(
@@ -320,7 +321,7 @@ export function resolveEngineRuntime(
   if (engine === "antigravity") {
     return antigravityRuntime === "acp" ? "acp" : "process";
   }
-  if (engine === "kimi" || engine === "custom-acp") {
+  if (engine === "kimi" || engine === "opencode" || engine === "custom-acp") {
     return "acp";
   }
   if (engine === "deepseek") {
@@ -497,6 +498,9 @@ export function buildEngineEnvironment(env: EnvSource, transport: BridgeDependen
     ["OMP_EXECUTABLE", "OMP_EXECUTABLE"],
     ["OMP_CONFIG_DIR", "OMP_CONFIG_DIR"],
     ["OMP_PROFILE", "OMP_PROFILE"],
+    ["OPENCODE_EXECUTABLE", "OPENCODE_EXECUTABLE"],
+    ["OPENCODE_CONFIG", "OPENCODE_CONFIG"],
+    ["OPENCODE_CONFIG_DIR", "OPENCODE_CONFIG_DIR"],
     ["TAROBOT_STATE_DIR", "TAROBOT_STATE_DIR"],
     ["TAROBOT_INSTANCE", "TAROBOT_INSTANCE"],
     ["TAROCUB_INSTANCE", "TAROCUB_INSTANCE"],
@@ -555,6 +559,15 @@ async function createAdapter(
       childEnv,
       configPath,
       carriesHostDirectives: hasCorePostTurnDelivery,
+    });
+  }
+
+  if (engine === "opencode") {
+    await mkdir(workspacePath, { recursive: true });
+    return new OpencodeAcpAdapter(config.opencodeExecutable, {
+      childEnv,
+      configPath,
+      workspacePath,
     });
   }
 
