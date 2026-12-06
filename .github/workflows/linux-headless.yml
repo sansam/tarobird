@@ -1,0 +1,87 @@
+name: Linux headless CLI package
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+jobs:
+  standalone-cli:
+    runs-on: ubuntu-latest
+    # Cold packaging also downloads the MSVC SDK and builds the cross-platform host launcher.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+      - name: Read and verify product version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run version:check
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('release-version.json', 'utf8')).version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client/src-tauri -> target
+      - uses: ./.github/actions/setup-host-cross
+      - run: npm ci
+      - run: npm ci --prefix client
+      - run: npm run build
+      - run: npm run check:translations
+      - run: npm run build --prefix client
+      - run: npm run pack:standalone
+      - name: Pack and stage standalone CLI tarball
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          raw_dir="$RUNNER_TEMP/tarobird-cli-raw.noindex"
+          out_dir="$RUNNER_TEMP/tarobird-cli-out.noindex"
+          rm -rf "$raw_dir" "$out_dir"
+          mkdir -p "$raw_dir" "$out_dir"
+          tarball_name="$(cd dist/standalone-package && npm pack --pack-destination "$raw_dir" | tail -n 1)"
+          raw_tgz="$raw_dir/$tarball_name"
+          node scripts/release-artifact-names.mjs \
+            --kind cli \
+            --version "$APP_VERSION" \
+            --source "$raw_tgz" \
+            --output "$out_dir"
+          (
+            cd "$out_dir"
+            sha256sum "tarobird-${APP_VERSION}.tgz" > "tarobird-${APP_VERSION}.tgz.sha256"
+            cat "tarobird-${APP_VERSION}.tgz.sha256"
+          )
+          echo "STAGED_TGZ=$out_dir/tarobird-${APP_VERSION}.tgz" >> "$GITHUB_ENV"
+          echo "STAGED_OUT_DIR=$out_dir" >> "$GITHUB_ENV"
+      - name: Verify clean Linux installation from packed tarball
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify_dir="$RUNNER_TEMP/tarobird-cli-verify.noindex"
+          rm -rf "$verify_dir"
+          mkdir -p "$verify_dir"
+          tar -xzf "$STAGED_TGZ" -C "$verify_dir"
+          (
+            cd "$verify_dir/package"
+            npm ci --omit=dev
+            node bin/tarobot.mjs --help
+          )
+          node "$GITHUB_WORKSPACE/scripts/verify-standalone-package.mjs" "$verify_dir/package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TaroBird-cli-${{ steps.version.outputs.version }}
+          path: |
+            ${{ env.STAGED_OUT_DIR }}/tarobird-${{ steps.version.outputs.version }}.tgz
+            ${{ env.STAGED_OUT_DIR }}/tarobird-${{ steps.version.outputs.version }}.tgz.sha256
+          if-no-files-found: error
