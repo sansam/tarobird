@@ -102,8 +102,6 @@ FunctionEnd
     ${OrIf} $R0 <> 0
       !insertmacro BirdProblem "$(birdNoticeRegStage)" "$(birdNoticeRegFailed)" "$(birdNoticeRegStep)" "NOTICE-REGISTER" bird_reg_notice_retry_${_TB_REG_ID}
     ${EndIf}
-    ; Prompt Windows Shell to refresh its Start Menu / AppsFolder cache for the stamped AUMID.
-    System::Call 'shell32::SHChangeNotify(i 0x00002000, i 0x1005, w "${LINK}", p 0)'
     StrCpy $R1 1
   ${EndIf}
   !undef _TB_REG_ID
