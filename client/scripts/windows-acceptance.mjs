@@ -195,7 +195,12 @@ async function verifyElectron(sys, report, phase, directory, version) {
   let receiptPath;
   try { receiptPath = JSON.parse(await sys.readFile(receipt)); } catch { /* reported below */ }
   report.expect(phase, 'notification-receipt', !!shortcut && typeof receiptPath === 'string' && same(receiptPath, shortcut), `${receipt} → ${receiptPath ?? 'missing'}`);
-  const apps = (await sys.powershell(`Get-StartApps | Where-Object { $_.AppID -eq '${AUMID}' } | ForEach-Object { $_.AppID }`)).stdout.trim();
+  let apps = '';
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    if (attempt > 0) await sys.sleep(2500);
+    apps = (await sys.powershell(`Get-StartApps | Where-Object { $_.AppID -eq '${AUMID}' } | ForEach-Object { $_.AppID }`)).stdout.trim();
+    if (apps.split(/\r?\n/).includes(AUMID)) break;
+  }
   report.expect(phase, 'notification-aumid', apps.split(/\r?\n/).includes(AUMID), apps || `no Start app with AppID ${AUMID}`);
 }
 

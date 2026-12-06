@@ -263,6 +263,25 @@ test('a broken behaviour is a failure, not a skip', async () => {
   }
 });
 
+test('notification-aumid waits for asynchronous Start Menu indexing before failing', async () => {
+  const base = windows();
+  let startAppsCalls = 0;
+  const sys = {
+    ...base,
+    powershell: async script => {
+      if (script.includes('Get-StartApps')) {
+        startAppsCalls += 1;
+        return { code: 0, stdout: startAppsCalls >= 3 ? `${AUMID}\r\n` : '' };
+      }
+      return base.powershell(script);
+    },
+  };
+  const { report } = await runAcceptance({ installer: SETUP, version: '1.2.3', confirmed: true, scopes: ['install'] }, sys);
+  assert.equal(report.outcome, 'pass', JSON.stringify(report.checks.filter(c => c.status === 'fail')));
+  assert.equal(statuses(report)['install/notification-aumid'], 'pass');
+  assert.equal(startAppsCalls, 3);
+});
+
 test('a failed launch or an unexpected error still produces a failing receipt', async () => {
   // spawn reports ENOENT asynchronously; it must not escape as an uncaught 'error' event.
   assert.equal(windowsSystem().launch(path.join(process.cwd(), 'missing-tarocub-client.exe')), undefined);
