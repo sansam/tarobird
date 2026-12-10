@@ -30,6 +30,7 @@ const GENERIC_POOL_LABELS: Record<QuotaEngine, ReadonlySet<string>> = {
   pi: new Set(["pi"]),
   omp: new Set(["omp", "oh-my-pi", "oh-my-pi (omp)"]),
   opencode: new Set(["opencode"]),
+  grok: new Set(["grok", "grok build", "xai"]),
 };
 
 /** "Opus · 7 days", "Coding · 30 days": a scope, then the window. */

@@ -9,6 +9,7 @@ export const NEW_BOT_ENGINE_LABELS: Record<CreateBotInput["engine"], string> = {
   pi: "Pi",
   omp: "oh-my-pi (omp)",
   opencode: "OpenCode",
+  grok: "Grok",
   "custom-acp": "Custom ACP",
 };
 

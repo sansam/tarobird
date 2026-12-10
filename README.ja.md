@@ -5,7 +5,7 @@
 <h3 align="center">メッセージアプリのように使える、オープンソースの ADE。<br>コンピュータ上の AI エージェントと、デスクトップからもスマートフォンからもチャットできます。開発者にも一般のユーザーにも向けて作られています。</h3>
 
 <p align="center">
-  Codex · Claude Code · Kimi Code · DeepSeek Harness · Antigravity · Pi · oh-my-pi (omp)
+  Codex · Claude Code · Kimi Code · DeepSeek Harness · Antigravity · Pi · oh-my-pi (omp) · Grok
 </p>
 
 <p align="center">

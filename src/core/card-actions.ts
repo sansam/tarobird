@@ -94,11 +94,12 @@ type AskUserQuestionCardQuestion = {
 };
 
 function isAskUserQuestionRequest(request: EngineApprovalRequest): boolean {
-  return (request.engine === "claude" || request.engine === "kimi" || request.engine === "deepseek" || request.engine === "codex" || request.engine === "pi" || request.engine === "antigravity" || request.engine === "omp" || request.engine === "opencode")
+  return (request.engine === "claude" || request.engine === "kimi" || request.engine === "deepseek" || request.engine === "codex" || request.engine === "pi" || request.engine === "antigravity" || request.engine === "omp" || request.engine === "opencode" || request.engine === "grok")
     && request.toolName === "AskUserQuestion";
 }
 
 function renderApprovalEngineLabel(engine: EngineApprovalRequest["engine"] | undefined): string {
+  if (engine === "grok") return "Grok";
   if (engine === "opencode") return "OpenCode";
   if (engine === "omp") return "oh-my-pi";
   if (engine === "pi") return "Pi";

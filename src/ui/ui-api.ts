@@ -57,13 +57,13 @@ export interface UiApiDeps {
 const EDITABLE_FIELDS = ["engine", "model", "effort", "locale", "verbosity", "budgetUsd"] as const;
 type EditableField = (typeof EDITABLE_FIELDS)[number];
 
-const VALID_ENGINES = new Set(["codex", "claude", "antigravity", "kimi", "deepseek", "pi", "omp", "opencode"]);
+const VALID_ENGINES = new Set(["codex", "claude", "antigravity", "kimi", "deepseek", "pi", "omp", "opencode", "grok"]);
 
 class UiConfigValidationError extends Error {}
 
 function configEngine(config: Record<string, unknown>): InstanceConfig["engine"] {
   return config.engine === "claude" || config.engine === "antigravity" ||
-      config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "opencode"
+      config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "opencode" || config.engine === "grok"
     ? config.engine
     : "codex";
 }

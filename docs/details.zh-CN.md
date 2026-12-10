@@ -42,6 +42,7 @@
 | DeepSeek Harness | `dsh` | 支持 | 原生 goal 与 token 预算；不提供美元费用统计 |
 | Antigravity | `agy` | — | 按主机与账号发现模型，可用时包含 Gemini 4 Argon；不支持手动 compact |
 | Pi | `pi` | 支持 | 按 Pi 自身目录选择「提供商＋模型」；原生 `/model`、`/thinking`、`/session`、分叉与 compact；仅作普通 Bot，不参与幕僚长派工。[Pi 引擎](client/pi-engine.md) |
+| Grok | `grok` | — | 通过 `grok agent stdio` 使用 Grok Build 的 ACP 会话；流式回复与工具事件、对话内工具审批、主机本地模型目录。用 `grok login` 或 `XAI_API_KEY` 登录。[Grok 引擎](client/grok-engine.md) |
 
 创建 Bot 前，请先在主机终端用所选 CLI 完成一次简单请求。检测到程序并不代表已登录、有额度或有模型权限；引擎只安装在当前主机，不会同步到其他主机或中转服务器。
 

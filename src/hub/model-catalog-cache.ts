@@ -86,6 +86,7 @@ export function engineStateFiles(engine: InstanceEngine, env: NodeJS.ProcessEnv,
       let dsh: string; try { dsh = resolvedHome ?? resolveDeepSeekHome(env); } catch { return []; }
       return within(dsh, ["cordis.patch.yml", "settings.yaml", ".env", ".credentials.yaml", `profiles/${source}/cordis.patch.yml`, `profiles/${source}/package.json`]);
     }
+    case "grok": return [...within(env.GROK_HOME?.trim() || path.join(home, ".grok"), ["config.toml"]), ...cwd ? within(path.join(cwd, ".grok"), ["config.toml"]) : []];
     case "kimi":
     case "custom-acp": return [];
   }

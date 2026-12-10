@@ -19,6 +19,7 @@ const engines: Record<QuotaEngine, string> = {
   pi: "Pi",
   omp: "oh-my-pi (omp)",
   opencode: "OpenCode",
+  grok: "Grok",
 };
 
 function reasonText(reason: QuotaReason | undefined, engine: QuotaEngine, authMode?: QuotaAuthMode): string {

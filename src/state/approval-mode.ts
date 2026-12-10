@@ -21,7 +21,7 @@ export function resolveApprovalModeForEngine(
   const mode = normalizeApprovalMode(value);
   // Pi, omp, opencode, and custom-acp have no workspace sandbox. A legacy "full-auto" selection must not
   // silently turn into unattended unrestricted execution.
-  if (engine === "pi" || engine === "omp" || engine === "opencode" || engine === "custom-acp") return mode === "full-auto" ? "normal" : mode ?? (engine === "custom-acp" ? "normal" : DEFAULT_APPROVAL_MODE);
+  if (engine === "pi" || engine === "omp" || engine === "opencode" || engine === "grok" || engine === "custom-acp") return mode === "full-auto" ? "normal" : mode ?? (engine === "custom-acp" ? "normal" : DEFAULT_APPROVAL_MODE);
   if (engine === "kimi") {
     if (mode === "bypass" && kimiAutoNeverAskAcknowledged !== true) {
       return "full-auto";
@@ -46,6 +46,9 @@ export function renderApprovalModeStatus(
   }
   if (engine === "opencode") {
     return hostT(locale, mode === "normal" ? "OpenCode：主机工具审批；无 OS 沙箱" : "OpenCode 原生访问；无 OS 沙箱");
+  }
+  if (engine === "grok") {
+    return hostT(locale, mode === "normal" ? "Grok：主机工具审批；无 TaroBird 沙箱" : "Grok 原生访问；无 TaroBird 沙箱");
   }
   if (engine === "kimi") {
     if (mode === "full-auto") {

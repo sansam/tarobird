@@ -25,8 +25,10 @@ export function hubEngineQuotas(options: {
   includeOmp?: boolean;
   /** Opt-in flag for clients that accept `"opencode"` in `quotaEngineSchema`. */
   includeOpencode?: boolean;
+  /** Opt-in flag for clients that accept `"grok"` in `quotaEngineSchema`. */
+  includeGrok?: boolean;
 }) {
-  const allowedEngine = (engine: string) => (engine !== "omp" || options.includeOmp === true) && (engine !== "opencode" || options.includeOpencode === true) && quotaEngineSchema.safeParse(engine).success;
+  const allowedEngine = (engine: string) => (engine !== "omp" || options.includeOmp === true) && (engine !== "opencode" || options.includeOpencode === true) && (engine !== "grok" || options.includeGrok === true) && quotaEngineSchema.safeParse(engine).success;
   const list = async () => (await options.bots()).filter(bot => !bot.deletedAt && bot.role !== "worker" && allowedEngine(bot.engine));
   const origins = new WeakMap<QuotaScope, object>();
   const fallback = (bot: Bot, reason: "offline" | "host_upgrade_required" | "timeout" | "invalid_response"): QuotaScope => {

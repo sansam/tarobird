@@ -26,7 +26,7 @@ export const REMOTE_DISPATCH_TARGET_BOT = "__dispatch__" as const;
 export const botRoleSchema = z.enum(["dispatcher", "worker"]);
 export type BotRole = z.infer<typeof botRoleSchema>;
 
-export const DISPATCH_ENGINES = ["codex", "claude", "kimi", "deepseek", "antigravity"] as const;
+export const DISPATCH_ENGINES = ["codex", "claude", "kimi", "deepseek", "antigravity", "grok"] as const;
 export const dispatchEngineSchema = z.enum(DISPATCH_ENGINES);
 export type DispatchEngine = z.infer<typeof dispatchEngineSchema>;
 

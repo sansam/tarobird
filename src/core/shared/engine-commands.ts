@@ -11,7 +11,7 @@ import { applyEngineSelection } from "../../state/instance-config.js";
 import type { CommandMessage } from "../../runtime/command-message.js";
 import type { InstanceEngine } from "../../state/instance-config.js";
 
-const ENGINE_CHOICES: InstanceEngine[] = ["claude", "codex", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode"];
+const ENGINE_CHOICES: InstanceEngine[] = ["claude", "codex", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode", "grok"];
 
 function isCompactCommand(text: string): boolean {
   return /^\/compact(?:@\w+)?(?:\s|$)/i.test(text.trim());
@@ -166,7 +166,7 @@ export async function handleLocalEngineCoreCommand(input: {
       engineMessage = hostT(locale, "当前引擎：{0}\n用 /engine <名称> 选择引擎：\n{1}\n切换后重启此实例以生效。", cfg.engine, options);
       await context.api.sendMessage(normalized.chatId, engineMessage);
     } else if (engineCmd.invalid || !ENGINE_CHOICES.includes(engineCmd.engine as InstanceEngine)) {
-      engineMessage = hostT(locale, "用法: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp|opencode]");
+      engineMessage = hostT(locale, "用法: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp|opencode|grok]");
       await context.api.sendMessage(normalized.chatId, engineMessage);
     } else if ((engineCmd.engine === "pi" || engineCmd.engine === "omp" || engineCmd.engine === "opencode") && cfg.role === "dispatcher") {
       engineMessage = engineCmd.engine === "omp"

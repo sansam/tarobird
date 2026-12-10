@@ -28,7 +28,7 @@ import { CoreKnownChatStore } from "./known-chats.js";
 import { readRawCoreConfig } from "./locale.js";
 import { coreAccessChatIdFromConversationKey, stableCoreNumericId } from "./message-normalizer.js";
 
-const CORE_CONFIG_ENGINES: InstanceEngine[] = ["codex", "claude", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode"];
+const CORE_CONFIG_ENGINES: InstanceEngine[] = ["codex", "claude", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode", "grok"];
 
 export type CoreConfigActionName = "engine" | "fast" | "yolo" | "locale" | "group" | "refresh" | "submit";
 
@@ -556,7 +556,7 @@ function configFormSection(
       ["kimi", "Kimi"],
       ["deepseek", "DeepSeek Harness"],
       ["antigravity", "Antigravity"],
-      ...(cfg.role === "dispatcher" ? [] : [["pi", "Pi"] as [string, string], ["omp", "omp"] as [string, string], ["opencode", "OpenCode"] as [string, string]]),
+      ...(cfg.role === "dispatcher" ? [] : [["pi", "Pi"] as [string, string], ["omp", "omp"] as [string, string], ["opencode", "OpenCode"] as [string, string], ["grok", "Grok"] as [string, string]]),
     ]),
     selectStatic("fast", "keep", [
       ["keep", labels.fastKeep],

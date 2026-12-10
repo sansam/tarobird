@@ -34,7 +34,7 @@ import { isExtendedCodexEffort, knownCodexModelSupportsEffort } from "../codex/m
 import { normalizeCodexServiceTier, normalizeOmpServiceTier } from "../client-protocol/speed.js";
 
 export type { EffortLevel };
-export type InstanceEngine = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "opencode" | "custom-acp";
+export type InstanceEngine = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "opencode" | "grok" | "custom-acp";
 
 export const CLAUDE_MODEL_CHOICES = [
   "claude-opus-5-5[1m]",
@@ -65,6 +65,7 @@ export function getEngineEffortValidationError(
 ): string | undefined {
   if (effort === undefined) return undefined;
   if (engine === "deepseek") return DEEPSEEK_EFFORT_LEVELS.includes(effort) ? undefined : "Unknown DeepSeek Harness effort";
+  if (engine === "grok") return "Grok follows the CLI reasoning effort; leave the effort setting unset";
   if (engine === "pi" || engine === "omp") return effort === "ultra" ? `${engine === "omp" ? "omp" : "Pi"} thinking supports off, minimal, low, medium, high, xhigh, or max` : undefined;
   if (effort === "off" || effort === "minimal") return "This engine does not support Pi thinking levels";
   if (engine === "codex" && isExtendedCodexEffort(effort) && knownCodexModelSupportsEffort(model, effort) !== true) {
@@ -442,7 +443,7 @@ export function applyEngineSelection(
 ): { clearedModel: boolean; enabledFullAuto: boolean } {
   if ((engine === "pi" || engine === "omp" || engine === "opencode" || engine === "custom-acp") && config.role === "dispatcher") throw new Error(engine === "omp" ? "omp is available for ordinary Bots, not Superagent Bots." : engine === "opencode" ? "OpenCode is available for ordinary Bots, not Superagent Bots." : engine === "custom-acp" ? "Custom ACP agents are available for ordinary Bots, not Superagent Bots." : "Pi is available for ordinary Bots, not Superagent Bots.");
   const previousEngine =
-    config.engine === "claude" || config.engine === "codex" || config.engine === "antigravity" || config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "opencode" || config.engine === "custom-acp"
+    config.engine === "claude" || config.engine === "codex" || config.engine === "antigravity" || config.engine === "kimi" || config.engine === "deepseek" || config.engine === "pi" || config.engine === "omp" || config.engine === "opencode" || config.engine === "grok" || config.engine === "custom-acp"
       ? config.engine
       : undefined;
   const hadModelOverride = typeof config.model === "string" && config.model.trim().length > 0;
@@ -452,8 +453,8 @@ export function applyEngineSelection(
     delete config.customAgentId;
   }
 
-  if ((engine === "pi" || engine === "omp" || engine === "opencode" || engine === "custom-acp") && previousEngine !== engine) {
-    // Follow Pi/omp/opencode/custom-acp's own default, not another engine's reasoning override.
+  if ((engine === "pi" || engine === "omp" || engine === "opencode" || engine === "grok" || engine === "custom-acp") && previousEngine !== engine) {
+    // Follow Pi/omp/opencode/Grok/custom-acp's own default, not another engine's reasoning override.
     delete config.effort;
     if (config.approvalMode === "full-auto") config.approvalMode = "normal";
   }
@@ -485,6 +486,9 @@ export function applyEngineSelection(
   }
   if (engine === "antigravity") {
     applyAntigravityEngineDefaults(config, previousEngine);
+  }
+  if (engine === "grok" && previousEngine !== engine) {
+    delete config.effort;
   }
   if (engine !== "kimi") {
     delete config.kimiAutoNeverAskAcknowledged;

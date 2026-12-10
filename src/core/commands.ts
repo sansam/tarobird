@@ -96,7 +96,7 @@ const goalPursuitCompletions = new WeakMap<CoreServiceRuntime, Map<string, Promi
 const goalCommandLocks = new WeakMap<CoreServiceRuntime, Map<string, Promise<unknown>>>();
 
 const VALID_LARK_EFFORT_LEVELS: EffortLevel[] = ["low", "medium", "high", "xhigh", "max", "ultra"];
-const LARK_ENGINE_CHOICES: InstanceEngine[] = ["claude", "codex", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode"];
+const LARK_ENGINE_CHOICES: InstanceEngine[] = ["claude", "codex", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode", "grok"];
 
 type RequestCoreApproval = (input: {
   channel: CoreChannelLike;
@@ -2154,7 +2154,7 @@ async function handleCoreEngineCommand(
     );
   }
   if (invalid || !LARK_ENGINE_CHOICES.includes(engine as InstanceEngine)) {
-    return hostT(locale, "用法: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp|opencode]");
+    return hostT(locale, "用法: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp|opencode|grok]");
   }
 
   const selectedEngine = engine as InstanceEngine;

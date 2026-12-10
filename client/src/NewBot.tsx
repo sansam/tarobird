@@ -132,7 +132,7 @@ export function NewBot({ hostName, localHost = false, connection, close, chat, s
     let alive = true; setCatalogError(undefined); setCatalogLoading(true);
     const refresh = refreshEngine.current; refreshEngine.current = undefined;
     const redetect = redetectEngines.current; redetectEngines.current = false;
-    const query = new URLSearchParams({ includePi: "1", includeOmp: "1", includeOpencode: "1", includeCustomAgents: "1", [BOT_CATALOG_FAILURE_REASON_QUERY]: "1" });
+    const query = new URLSearchParams({ includePi: "1", includeOmp: "1", includeOpencode: "1", includeGrok: "1", includeCustomAgents: "1", [BOT_CATALOG_FAILURE_REASON_QUERY]: "1" });
     if (engine !== "deepseek" && refresh !== "deepseek") query.set(BOT_CATALOG_DEFER_DEEPSEEK_QUERY, "1");
     if (deepseekSource === "desktop") query.set("deepseekConfigSource", "desktop");
     if (workspace.trim()) query.set("workspace", workspace.trim());

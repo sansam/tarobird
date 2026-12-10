@@ -8,6 +8,7 @@ import { resolvePiExecutable } from "./runtime/pi-executable.js";
 import { resolveOmpExecutable } from "./runtime/omp-executable.js";
 import { resolveOpencodeExecutable } from "./runtime/opencode-executable.js";
 import { resolveDeepSeekExecutable } from "./runtime/deepseek-executable.js";
+import { resolveGrokExecutable } from "./runtime/grok-executable.js";
 
 export interface EnvSource {
   BRAVE_API_KEY?: string;
@@ -44,6 +45,9 @@ export interface EnvSource {
   OMP_CONFIG_DIR?: string;
   OMP_PROFILE?: string;
   OPENCODE_EXECUTABLE?: string;
+  GROK_EXECUTABLE?: string;
+  GROK_HOME?: string;
+  XAI_API_KEY?: string;
   OPENCODE_CONFIG?: string;
   OPENCODE_CONFIG_DIR?: string;
   KIMI_EXECUTABLE?: string;
@@ -217,5 +221,6 @@ function resolveBaseConfig(env: EnvSource, telegramBotToken: string): AppConfig 
     ompExecutable: resolveOmpExecutable(env as NodeJS.ProcessEnv),
     opencodeExecutable: resolveOpencodeExecutable(env as NodeJS.ProcessEnv),
     antigravityExecutable: resolveDefaultAntigravityExecutable(env),
+    grokExecutable: resolveGrokExecutable(env as NodeJS.ProcessEnv),
   };
 }

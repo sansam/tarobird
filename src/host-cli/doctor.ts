@@ -99,7 +99,7 @@ export function mergeDiscoveryMetadata(
 }
 
 export type InspectedEngine = {
-  engine: "codex" | "claude" | "pi" | "omp" | "opencode" | "antigravity" | "kimi" | "deepseek";
+  engine: "codex" | "claude" | "pi" | "omp" | "opencode" | "antigravity" | "kimi" | "deepseek" | "grok";
   installed: boolean;
   executable?: string;
   version?: string | null;
@@ -125,6 +125,7 @@ export function inspectEngines(
     ["opencode", resolveOpencodeExecutable(env, platform)],
     ["antigravity", env.ANTIGRAVITY_EXECUTABLE || "agy"], ["kimi", env.KIMI_EXECUTABLE || "kimi"],
     ["deepseek", resolveDeepSeekExecutable(env, platform)],
+    ["grok", env.GROK_EXECUTABLE || "grok"],
   ] as const).map(([engine, command]) => {
     const hasManual = !!context?.settings?.paths[engine];
     const explicit = engine === "deepseek"

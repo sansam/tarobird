@@ -80,6 +80,8 @@ describe("handleLocalEngineTelegramCommand", () => {
           "/engine antigravity",
           "/engine pi",
           "/engine omp",
+          "/engine opencode",
+          "/engine grok",
           "Restart this instance after switching to apply the change.",
         ].join("\n"),
       );
@@ -321,7 +323,7 @@ describe("handleLocalEngineTelegramCommand", () => {
       });
 
       expect(handled).toBe(true);
-      expect(api.sendMessage).toHaveBeenCalledWith(123, "Usage: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp]");
+      expect(api.sendMessage).toHaveBeenCalledWith(123, "Usage: /engine [claude|codex|kimi|deepseek|antigravity|pi|omp|opencode|grok]");
     } finally {
       await removeTempRoot(root);
     }

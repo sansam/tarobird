@@ -6,6 +6,15 @@ ordinary Bot engine (`src/codex/opencode-acp-adapter.ts`,
 speaking native `opencode acp` over stdio JSON-RPC 2.0 NDJSON with
 `includeOpencode=1` API gating and `tests/opencode-acp-adapter.test.ts` coverage.
 
+[Grok engine](client/grok-engine.md) maps the first-class `grok` Bot: ACP
+stdio over `grok --no-auto-update agent stdio`, the `xai.api_key` /
+`cached_token` handshake, streamed updates, tool approvals and a host-local
+model catalog from `$GROK_HOME/config.toml`. The adapter lives in
+`src/codex/grok-acp-adapter.ts`, discovery in `src/runtime/grok-executable.ts`
+and `src/runtime/grok-model-discovery.ts`. Regressions: `tests/grok-engine.test.ts`.
+Native CLI login, tool execution and installed-device acceptance remain separate
+from source and browser evidence.
+
 [Pi native engine](client/pi-engine.md) maps the native RPC adapter, shared
 discovery, provider/model selection, session controls and permission bridge.
 Pi is available for ordinary Bots, not Superagent creation or conversion.

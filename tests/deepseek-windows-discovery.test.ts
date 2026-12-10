@@ -121,7 +121,8 @@ it("sees install and uninstall on the next read without a cached negative result
 it("keeps the other engines on their existing discovery paths", () => {
   install(desktop, ...["codex", "claude", "agy", "kimi"].map(name => `C:\\Tools\\${name}.cmd`));
   const rows = inspectEngines(base).filter(row => row.engine !== "deepseek" && row.engine !== "pi" && row.engine !== "omp" && row.engine !== "opencode");
-  expect(rows.map(row => normalize(row.executable))).toEqual(["codex", "claude", "agy", "kimi"].map(name => `c:\\tools\\${name}.cmd`));
+  // Grok is discovered too; no Grok binary is installed in this fixture.
+  expect(rows.map(row => normalize(row.executable))).toEqual([...["codex", "claude", "agy", "kimi"].map(name => `c:\\tools\\${name}.cmd`), null]);
 });
 it("handles case-insensitive Windows variables and keeps explicit source labels", () => {
   install(desktop, other);

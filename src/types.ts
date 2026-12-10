@@ -37,6 +37,7 @@ export interface AppConfig {
   ompExecutable: string;
   opencodeExecutable: string;
   antigravityExecutable: string;
+  grokExecutable: string;
 }
 
 export interface SuspendedConversationState {

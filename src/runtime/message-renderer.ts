@@ -4,7 +4,7 @@ import { hostT } from "../locales/index.js";
 
 import type { Locale } from "./locale.js";
 export type { Locale } from "./locale.js";
-export type EngineName = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "opencode";
+export type EngineName = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "opencode" | "grok";
 
 // Bounded reply chunks preserve the existing shared command contract.
 export function chunkReplyMessage(text: string, limit = 4000): string[] {

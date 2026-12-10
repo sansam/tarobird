@@ -17,7 +17,7 @@ import { redactSecrets } from "./secret-redaction.js";
 
 const object = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const clean = (value: unknown, max = 500) => typeof value === "string" ? redactSecrets(value).replace(/https?:\/\/\S+/g, "[URL]").replace(/[\x00-\x1f\x7f-\x9f]/g, " ").slice(0, max) : "";
-const engineNames = ["codex", "claude", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode"] as const;
+const engineNames = ["codex", "claude", "kimi", "deepseek", "antigravity", "pi", "omp", "opencode", "grok"] as const;
 export type CapabilityEngine = typeof engineNames[number];
 type Options = { env?: NodeJS.ProcessEnv; offline?: boolean };
 /** A registered Bot: its own state, workspace and project-scoped settings. */
@@ -266,6 +266,20 @@ async function scanEngine(scan: Scanner, engine: CapabilityEngine, env: NodeJS.P
       mcp(wsData.mcp, "workspace/opencode.json", "workspace");
       await skills(path.join(workspace, ".opencode/skills"), "workspace/.opencode/skills", "workspace");
       await skills(path.join(workspace, ".agents/skills"), "workspace/.agents/skills", "workspace");
+    }
+  } else if (engine === "grok") {
+    const grokCfg = env.GROK_HOME || path.join(home, ".grok");
+    if (user) {
+      const data = await document(path.join(grokCfg, "config.toml"), "$GROK_HOME/config.toml", "toml");
+      mcp(data.mcp_servers, "$GROK_HOME/config.toml", "user");
+      await skills(path.join(grokCfg, "skills"), "$GROK_HOME/skills", "user");
+      await skills(path.join(home, ".agents/skills"), "~/.agents/skills", "user");
+    }
+    if (workspace) {
+      const wsData = await document(path.join(workspace, ".grok/config.toml"), "workspace/.grok/config.toml", "toml");
+      mcp(wsData.mcp_servers, "workspace/.grok/config.toml", "workspace");
+      await skills(path.join(workspace, ".grok/skills"), "workspace/.grok/skills", "workspace");
+      await skills(path.join(workspace, ".agents/skills"), "~/.agents/skills", "workspace");
     }
   } else {
     // Harness patches can contain executable !!js and profile/plugin indirection.

@@ -12,6 +12,7 @@ import { ClaudeStreamAdapter } from "../codex/claude-stream-adapter.js";
 import { PiRpcAdapter } from "../codex/pi-rpc-adapter.js";
 import { OmpRpcAdapter } from "../codex/omp-rpc-adapter.js";
 import { OpencodeAcpAdapter } from "../codex/opencode-acp-adapter.js";
+import { GrokAcpAdapter } from "../codex/grok-acp-adapter.js";
 import { hasCorePostTurnDelivery } from "./delivery.js";
 import { KimiAcpAdapter } from "../codex/kimi-acp-adapter.js";
 import { ProcessAntigravityAdapter } from "../codex/antigravity-adapter.js";
@@ -265,7 +266,7 @@ async function seedIsolatedClaudeConfig(
   ]);
 }
 
-export type EngineType = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "opencode" | "custom-acp";
+export type EngineType = "codex" | "claude" | "antigravity" | "kimi" | "deepseek" | "pi" | "omp" | "opencode" | "grok" | "custom-acp";
 type CodexRuntime = "app-server" | "process";
 type AntigravityRuntime = "print" | "acp";
 
@@ -278,7 +279,7 @@ export async function readInstanceRuntimeConfig(configPath: string): Promise<{
   claudeChrome: boolean;
 }> {
   const parsed = await readValidatedConfigFile(configPath);
-  const engine = parsed.engine === "claude" || parsed.engine === "antigravity" || parsed.engine === "kimi" || parsed.engine === "deepseek" || parsed.engine === "pi" || parsed.engine === "omp" || parsed.engine === "opencode" || parsed.engine === "custom-acp"
+  const engine = parsed.engine === "claude" || parsed.engine === "antigravity" || parsed.engine === "kimi" || parsed.engine === "deepseek" || parsed.engine === "pi" || parsed.engine === "omp" || parsed.engine === "opencode" || parsed.engine === "grok" || parsed.engine === "custom-acp"
     ? parsed.engine
     : "codex";
   const approvalMode = resolveApprovalModeForEngine(
@@ -321,7 +322,7 @@ export function resolveEngineRuntime(
   if (engine === "antigravity") {
     return antigravityRuntime === "acp" ? "acp" : "process";
   }
-  if (engine === "kimi" || engine === "opencode" || engine === "custom-acp") {
+  if (engine === "kimi" || engine === "opencode" || engine === "grok" || engine === "custom-acp") {
     return "acp";
   }
   if (engine === "deepseek") {
@@ -501,6 +502,9 @@ export function buildEngineEnvironment(env: EnvSource, transport: BridgeDependen
     ["OPENCODE_EXECUTABLE", "OPENCODE_EXECUTABLE"],
     ["OPENCODE_CONFIG", "OPENCODE_CONFIG"],
     ["OPENCODE_CONFIG_DIR", "OPENCODE_CONFIG_DIR"],
+    ["GROK_EXECUTABLE", "GROK_EXECUTABLE"],
+    ["GROK_HOME", "GROK_HOME"],
+    ["XAI_API_KEY", "XAI_API_KEY"],
     ["TAROBOT_STATE_DIR", "TAROBOT_STATE_DIR"],
     ["TAROBOT_INSTANCE", "TAROBOT_INSTANCE"],
     ["TAROCUB_INSTANCE", "TAROCUB_INSTANCE"],
@@ -568,6 +572,17 @@ async function createAdapter(
       childEnv,
       configPath,
       workspacePath,
+    });
+  }
+
+  if (engine === "grok") {
+    await mkdir(workspacePath, { recursive: true });
+    const instanceConfig = await loadInstanceConfig(config.stateDir);
+    return new GrokAcpAdapter(config.grokExecutable, {
+      childEnv,
+      configPath,
+      workspacePath,
+      model: instanceConfig.model,
     });
   }
 

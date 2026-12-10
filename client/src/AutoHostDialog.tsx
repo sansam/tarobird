@@ -137,7 +137,7 @@ export function AutoHostDialog({
       const currentHosts = hostsRef.current;
       const currentPrefs = prefsRef.current;
       const templateWorkspace = currentPrefs.botTemplate.workspace.trim();
-      const catalogPath = `/api/bots/catalog?includePi=1&includeOmp=1&includeOpencode=1${templateWorkspace ? `&workspace=${encodeURIComponent(templateWorkspace)}` : ""}`;
+      const catalogPath = `/api/bots/catalog?includePi=1&includeOmp=1&includeOpencode=1&includeGrok=1${templateWorkspace ? `&workspace=${encodeURIComponent(templateWorkspace)}` : ""}`;
 
       const probes: HostProbe[] = await Promise.all(currentHosts.map(async (entry) => {
         const conn = entry.connection;
